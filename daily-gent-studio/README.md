@@ -80,6 +80,8 @@ Magnific tiếp tục dùng workflow private phân vai có sẵn. App chuẩn b�
 
 Human 3.3.6 (MIT) dùng BlazeFace, FaceMesh, HSE FaceRes và MoveNet Lightning; TensorFlow.js đi kèm dùng Apache-2.0. fflate 0.8.3 (MIT) dùng để xuất ZIP. Thư viện và model được ghim trong package-lock, phục vụ từ `dist/vendor` với giấy phép đi kèm, không tải model qua CDN khi chạy app.
 
+Font chữ Be Vietnam Pro và Playfair Display (SIL OFL 1.1, subset latin/latin-ext/vietnamese) được tự phục vụ từ `dist/vendor/fonts`; CSP của app chỉ cho phép `'self'` nên không tải font từ Google Fonts khi chạy.
+
 Nguồn: [Human models](https://github.com/vladmandic/human/wiki/Models), [Embedding](https://github.com/vladmandic/human/wiki/Embedding), [fflate](https://github.com/101arrowz/fflate). Ảnh mẫu chỉ để trải nghiệm bố cục, không phải nhân vật của người dùng.
 
 [Hướng dẫn riêng tư trên Pages](https://chatgpt.com/space/page_e2d26f57d23881919ecd7001d017e973).

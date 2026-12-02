@@ -124,3 +124,27 @@ test('Drive adapter recovers asset IDs from primary storage after losing SQLite 
    remote.get(one.driveFileId).metadata.parents=['someone-elses-folder'];await assert.rejects(d.download(one),e=>e.status===403);
  }finally{first.cleanup();second.cleanup();}
 });
+test('owner session without Drive configuration gets 503 on every data route instead of a crash',async()=>{
+ const f=fixture(),app=createApp({store:f.store,drive:null,service:null,config:{ownerEmail:'owner@example.com'},cipher:serverCipher(f.dir)}),server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));
+ f.store.saveSession(hash('stale-session'),{email:'owner@example.com',csrf:'csrf'});
+ try{
+  const base=`http://127.0.0.1:${server.address().port}`,headers={cookie:'dg_session=stale-session'};
+  for(const path of ['/api/dashboard','/api/workspace','/api/media/photo1']){const r=await fetch(base+path,{headers});assert.equal(r.status,503,path);assert.equal((await r.json()).code,'OAUTH_NOT_CONFIGURED',path);}
+  assert.equal((await fetch(base+'/api/dashboard')).status,401);
+  const logout=await fetch(base+'/api/logout',{method:'POST',headers:{...headers,origin:'http://localhost:3000','X-CSRF-Token':'csrf'}});assert.equal(logout.status,200);
+ }finally{await new Promise(r=>server.close(r));f.cleanup();}
+});
+test('Drive adapter treats an empty manifest as recoverable and refuses corrupt JSON without leaking provider data',async t=>{
+ const f=fixture();
+ try{
+  const d=new DriveStore({config:{},store:f.store,cipher:serverCipher(f.dir)});d.accessToken=async()=>({token:'fixture-token'});
+  f.store.set('googleTokens',serverCipher(f.dir).encrypt({access_token:'fixture-token'}));
+  const bodies=new Map([['empty',''],['json','{"revision":3}'],['corrupt','{"revision":']]);
+  t.mock.method(globalThis,'fetch',async url=>new Response(bodies.get(new URL(url).pathname.split('/').at(-1)),{status:200,headers:{'content-type':'application/json; charset=UTF-8'}}));
+  const empty=await d.call('/files/empty?alt=media');assert.ok(Buffer.isBuffer(empty));assert.equal(empty.length,0);
+  assert.deepEqual(await d.call('/files/json?alt=media'),{revision:3});
+  await assert.rejects(d.call('/files/corrupt?alt=media'),e=>e.status===502&&e.code==='DRIVE_PARSE'&&!/fixture-token/.test(e.message));
+  let writes=0;d.writeFile=async()=>{writes++;};d.folder=async(name,parent,kind)=>({id:kind});d.list=async()=>[{id:'empty',name:'workspace-v4.json'}];
+  await d.initialize();assert.equal(writes,1,'empty manifest is re-initialized once');
+ }finally{f.cleanup();}
+});

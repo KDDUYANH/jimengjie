@@ -59,3 +59,15 @@ Node.js >=24; `npm ci` dùng lockfile. Không cần GPU hoặc OpenAI API key đ
 Syntax + unit/integration đạt; browser desktop/mobile đạt; đúng chủ mới đọc workspace; vector thô không đi server/cache; ref không học mặt; ciphertext giữ khi khóa; lỗi mật khẩu/tamper bị từ chối; retry sau restart không upload trùng; offline/quota giữ draft; conflict không ghi đè; app không báo connected/synced/trained khi chưa xác minh.
 
 Model và ảnh mẫu trong `dist/vendor` / `dist/assets` được kèm để app chạy đủ chức năng. Giữ giấy phép đi kèm. Không có ảnh cá nhân hoặc vector thật của chủ studio trong gói này.
+
+## Cập nhật 2026-12-02 (phiên Claude Code)
+
+Mã nguồn nằm trong thư mục `daily-gent-studio/` của repo; CI chạy từ `.github/workflows/daily-gent.yml` ở gốc repo với `working-directory`. `MANIFEST.json` và `VERIFICATION.txt` mô tả gói bàn giao gốc tại commit `cb933b4`; hash trong đó không còn khớp với các file đã sửa dưới đây.
+
+- **Font không tải được**: `style.css` import Google Fonts nhưng CSP `style-src 'self'` của server chặn, nên toàn bộ UI rơi về Arial/Georgia. Đã tự phục vụ font từ `dist/vendor/fonts` (Playfair Display + Be Vietnam Pro, có subset tiếng Việt; DM Sans trên Google Fonts không có subset vietnamese). Giấy phép OFL trong `licenses/FONTS-LICENSE.txt`.
+- **Favicon 404** mỗi lần tải trang: thêm icon SVG inline trong `index.html`.
+- **Drive adapter**: `call()` parse JSON trước khi kiểm tra body rỗng nên nhánh phục hồi manifest rỗng (ngắt giữa lần chạy đầu) không bao giờ chạy được và trả 500. Nay đọc bytes trước, body rỗng trả Buffer rỗng, JSON hỏng trả 502 `DRIVE_PARSE` không lộ dữ liệu nhà cung cấp.
+- **API khi chưa cấu hình OAuth**: phiên chủ còn sống sau khi restart không có secret làm `/api/dashboard`, `PUT /api/workspace`, `/api/media/:id` ném TypeError (500 chung chung). Nay mọi route dữ liệu trả 503 `OAUTH_NOT_CONFIGURED`; `/api/logout` vẫn hoạt động.
+- Thêm 2 test hồi quy trong `tests/cloud.test.js` (đã xác nhận fail trên code cũ, pass trên code mới).
+
+Kiểm thử trên Node 24.22.3: `npm run check` đạt, 42/42 unit/integration đạt, 2/2 browser (Chromium hệ thống, desktop 1440 và mobile 390) đạt, crawl toàn bộ 12 trang điều hướng không có lỗi console/pageerror và không tràn ngang. Chưa có đích deploy công khai hoặc OAuth thật trong phiên này; Drive thật vẫn chờ chủ studio cấu hình.

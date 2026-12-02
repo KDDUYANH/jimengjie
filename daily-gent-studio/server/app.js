@@ -52,10 +52,9 @@ export function createApp({config,store,cipher,drive,service,staticDir=resolve('
   });
   app.post('/api/logout',owner,csrf,(req,res)=>{store.deleteSession(hash(cookies(req).dg_session));res.clearCookie('dg_session',cookieOptions);res.json({ok:true});});
   app.use('/api',owner);
-  app.get('/api/workspace',async(req,res)=>{
-    if (!service) throw httpError(503,'OAuth chưa được cấu hình.');
-    res.json(await service.read());
-  });
+  // A session can outlive configuration (restart without secrets). Every data route needs Drive, so fail honestly instead of crashing.
+  app.use('/api',(req,res,next)=>next(service&&drive?undefined:httpError(503,'OAuth chưa được cấu hình.','OAUTH_NOT_CONFIGURED')));
+  app.get('/api/workspace',async(req,res)=>res.json(await service.read()));
   app.put('/api/workspace',csrf,async(req,res)=>res.json(await service.commit(req.body)));
   app.get('/api/dashboard',async(req,res)=>{
     const w=await service.read(),info=await drive.info();

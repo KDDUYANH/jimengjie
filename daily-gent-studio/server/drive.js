@@ -23,7 +23,11 @@ export class DriveStore {
       throw httpError(status, r.status===403?'Drive từ chối ghi. Kiểm tra quyền hoặc dung lượng.':r.status===429?'Drive đang giới hạn tốc độ. Thử đồng bộ lại sau.':'Chưa đọc/ghi được Google Drive.',`DRIVE_${r.status}`);
     }
     if (r.status===204) return null;
-    return (r.headers.get('content-type') || '').includes('application/json')?r.json():Buffer.from(await r.arrayBuffer());
+    // Read bytes first: an empty JSON file (interrupted first run) must surface as an empty Buffer, not a parse error.
+    const bytes=Buffer.from(await r.arrayBuffer());
+    if (!bytes.length || !(r.headers.get('content-type') || '').includes('application/json')) return bytes;
+    try { return JSON.parse(bytes.toString()); }
+    catch { throw httpError(502,'Dữ liệu Drive không đọc được. Giữ bản nháp để thử lại.','DRIVE_PARSE'); }
   }
   async accessToken() {
     try { return await this.auth.getAccessToken(); }
