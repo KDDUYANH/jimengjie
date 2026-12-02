@@ -1,0 +1,10 @@
+import {copyFile,mkdir,readFile,writeFile} from 'node:fs/promises';
+const root=new URL('../',import.meta.url);
+await mkdir(new URL('dist/vendor/models/',root),{recursive:true});
+for(const name of ['blazeface','facemesh','faceres','movenet-lightning'])for(const ext of ['json','bin'])await copyFile(new URL(`node_modules/@vladmandic/human/models/${name}.${ext}`,root),new URL(`dist/vendor/models/${name}.${ext}`,root));
+await copyFile(new URL('node_modules/@vladmandic/human/dist/human.esm.js',root),new URL('dist/vendor/human.esm.js',root));
+await copyFile(new URL('node_modules/fflate/esm/browser.js',root),new URL('dist/vendor/fflate.js',root));
+await copyFile(new URL('node_modules/@vladmandic/human/LICENSE',root),new URL('dist/vendor/HUMAN-LICENSE.txt',root));
+await copyFile(new URL('licenses/TENSORFLOW-LICENSE.txt',root),new URL('dist/vendor/TENSORFLOW-LICENSE.txt',root));
+await copyFile(new URL('node_modules/fflate/LICENSE',root),new URL('dist/vendor/FFLATE-LICENSE.txt',root));
+await writeFile(new URL('dist/vendor/README.txt',root),'Human 3.3.6 (MIT): https://github.com/vladmandic/human\nModels: BlazeFace, FaceMesh, HSE FaceRes. Credits: https://github.com/vladmandic/human/wiki/Models\nTensorFlow.js bundled by Human: Apache-2.0, https://github.com/tensorflow/tfjs\nfflate 0.8.3 (MIT): https://github.com/101arrowz/fflate\nFiles pinned by package-lock.json; served from this Site. No external model CDN or photo upload.\n');

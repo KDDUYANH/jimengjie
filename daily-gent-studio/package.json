@@ -1,0 +1,30 @@
+{
+  "name": "daily-gent-studio",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "check": "node --check dist/app.js && node --check dist/core.js && node --check dist/character-core.js && node --check dist/character-studio.js && node --check dist/face-engine.js && node --check dist/reference-core.js && node --check dist/reference-library.js && node --check dist/magnific-adapter.js && node --check dist/pose-engine.js && node --check dist/cloud-storage.js && node --check dist/vault.js && node --check server/index.js && node --check server/app.js && node --check server/drive.js && node --check server/workspace.js && node --check server/magnific.js && node --check dist/magnific-api.js && node --check dist/cloud-schema.js && node --check scripts/push-github.mjs",
+    "vendor": "node scripts/vendor-models.mjs",
+    "test:models": "node scripts/check-face-models.mjs",
+    "test:pose": "node scripts/check-pose-models.mjs",
+    "start:cloud": "node --env-file-if-exists=.env server/index.js",
+    "test:browser": "playwright test",
+    "push:github": "node scripts/push-github.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "fake-indexeddb": "^6.2.8",
+    "happy-dom": "^21.0.4"
+  },
+  "dependencies": {
+    "@vladmandic/human": "3.3.6",
+    "express": "^5.3.0",
+    "fflate": "^0.8.3",
+    "google-auth-library": "^10.9.1"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}

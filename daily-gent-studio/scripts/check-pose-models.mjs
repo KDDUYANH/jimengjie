@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {spawnSync} from 'node:child_process';
+import {POSE_CONFIG,getPoseEngine} from '../dist/pose-engine.js';
+import {bodyOnlyPose,BODY_PARTS,poseSVG} from '../dist/reference-core.js';
+globalThis.window={document:{}};
+const originalFetch=globalThis.fetch;
+globalThis.fetch=async input=>{const name=String(input).split('/').at(-1);assert.match(String(input),/^https:\/\/models\.daily-gent\.test\//);assert.match(name,/^movenet-lightning\.(json|bin)$/);const bytes=await readFile(new URL('../dist/vendor/models/'+name,import.meta.url));return new Response(bytes,{headers:{'content-type':name.endsWith('.json')?'application/json':'application/octet-stream'}});};
+POSE_CONFIG.backend='cpu';POSE_CONFIG.modelBasePath='https://models.daily-gent.test/';POSE_CONFIG.cacheModels=false;
+try{const engine=await getPoseEngine();assert.deepEqual(engine.models.loaded(),['movenet']);assert.equal(engine.config.face.enabled,false);const file=new URL('../dist/assets/gent.jpg',import.meta.url).pathname;const r=spawnSync('python',['-c',"from PIL import Image; import sys; im=Image.open(sys.argv[1]).convert('RGB').resize((320,480)); sys.stdout.buffer.write(im.tobytes())",file],{maxBuffer:2e6});assert.equal(r.status,0,r.stderr.toString());const t=engine.tf.tensor3d(new Uint8Array(r.stdout),[480,320,3],'int32');let result;try{result=await engine.detect(t);}finally{t.dispose();}assert.equal(result.error,null);assert.equal(result.face.length,0);const pose=bodyOnlyPose(result,{sourceHash:'a'.repeat(64)});assert.ok(pose.points.length>=8);assert.ok(pose.points.every(p=>BODY_PARTS.includes(p.name)));assert.ok(!JSON.stringify(pose).includes('embedding'));assert.ok(!poseSVG(pose).includes('<image'));console.log(JSON.stringify({loadedModels:engine.models.loaded(),faceAnalysisEnabled:engine.config.face.enabled,exportedBodyJoints:pose.points.length,faceLandmarksExported:0,faceEmbeddingsExported:0}));}finally{globalThis.fetch=originalFetch;delete globalThis.window;}

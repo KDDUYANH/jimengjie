@@ -1,0 +1,11 @@
+node_modules/
+.sites-runtime/
+*.tar.gz
+.env*
+!.env.example
+.daily-gent-private/
+*.sqlite*
+*.key
+uploads/
+playwright-report/
+test-results/

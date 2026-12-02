@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {spawnSync} from 'node:child_process';
+import {FACE_CONFIG,summarizeDetection,getFaceEngine} from '../dist/face-engine.js';
+import {POSE_CONFIG,getPoseEngine} from '../dist/pose-engine.js';
+import {bodyOnlyPose} from '../dist/reference-core.js';
+import {compareFace} from '../dist/character-core.js';
+// Browser ESM builds need a platform marker for their JS CPU backend.
+// No browser, DOM rendering, network server or provider connection is used.
+globalThis.window={document:{}};
+
+const originalFetch=globalThis.fetch;
+globalThis.fetch=async(input,options)=>{const url=String(input);if(url.startsWith('https://models.daily-gent.test/')){const name=url.split('/').at(-1);assert.match(name,/^(blazeface|faceres|facemesh|movenet-lightning)\.(json|bin)$/);const bytes=await readFile(new URL('../dist/vendor/models/'+name,import.meta.url));return new Response(bytes,{status:200,headers:{'content-type':name.endsWith('json')?'application/json':'application/octet-stream'}});}throw new Error('Unexpected network request during model test');};
+FACE_CONFIG.backend='cpu';FACE_CONFIG.modelBasePath='https://models.daily-gent.test/';FACE_CONFIG.cacheModels=false;
+const human=await getFaceEngine();
+assert.deepEqual(human.models.loaded().sort(),['blazeface','facemesh','faceres']);
+const fixtures=new URL('../dist/assets/',import.meta.url).pathname;
+function pixels(mode){const code=`from PIL import Image\nimport sys\nbase=Image.open(sys.argv[1]+'gent.jpg').convert('RGB').crop((240,100,580,600)).resize((340,500))\nmode=sys.argv[2]\nif mode=='multi':\n im=Image.new('RGB',(680,500)); im.paste(base,(0,0)); im.paste(base,(340,0))\nelif mode=='none': im=Image.open(sys.argv[1]+'coast.jpg').convert('RGB').resize((340,500))\nelse: im=base\nsys.stdout.buffer.write(im.tobytes())`;
+const r=spawnSync('python',['-c',code,fixtures,mode],{maxBuffer:4e6});assert.equal(r.status,0,r.stderr?.toString());return {bytes:new Uint8Array(r.stdout),width:mode==='multi'?680:340,height:500};}
+let first;
+try{for(const [mode,expected] of [['single',1],['multi',2],['none',0]]){const input=pixels(mode),tensor=human.tf.tensor3d(input.bytes,[input.height,input.width,3],'int32');const started=Date.now();let result;try{result=await human.detect(tensor);}finally{tensor.dispose();}assert.equal(result.error,null);const summary=summarizeDetection(result,{width:input.width,height:input.height,hash:'a'.repeat(64)});assert.equal(summary.faceCount,expected,mode);if(mode==='single'){assert.equal(summary.embedding.length,1024);assert.ok(compareFace(summary,summary)>.99999);first=summary;}else assert.ok(!summary.embedding);console.log(JSON.stringify({fixture:mode,faces:summary.faceCount,embeddingLength:summary.embedding?.length||0,elapsedMs:Date.now()-started}));}assert.ok(first);POSE_CONFIG.backend='cpu';POSE_CONFIG.modelBasePath='https://models.daily-gent.test/';POSE_CONFIG.cacheModels=false;const poseEngine=await getPoseEngine();assert.equal(poseEngine.config.face.enabled,false);const full=spawnSync('python',['-c',"from PIL import Image; import sys; im=Image.open(sys.argv[1]+'gent.jpg').convert('RGB').resize((320,480)); sys.stdout.buffer.write(im.tobytes())",fixtures],{maxBuffer:2e6});assert.equal(full.status,0);const fullTensor=human.tf.tensor3d(new Uint8Array(full.stdout),[480,320,3],'int32');const poseResult=await poseEngine.detect(fullTensor);fullTensor.dispose();assert.equal(poseResult.face.length,0);const body=bodyOnlyPose(poseResult,{sourceHash:'a'.repeat(64)});assert.ok(body.points.length>=4);const againInput=pixels('single'),againTensor=human.tf.tensor3d(againInput.bytes,[againInput.height,againInput.width,3],'int32');const again=await human.detect(againTensor);againTensor.dispose();assert.equal(again.face.length,1);assert.equal(again.face[0].embedding.length,1024);console.log(JSON.stringify({engineSwitch:'face-pose-face',poseFaceResults:poseResult.face.length,bodyJoints:body.points.length,restoredFaceCount:again.face.length}));console.log('Model fixture checks passed on the JS CPU backend. This does not measure real-world face accuracy.');}finally{globalThis.fetch=originalFetch;delete globalThis.window;}

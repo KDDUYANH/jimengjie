@@ -1,0 +1,28 @@
+DAILY GENT 2.0.0 — Claude build handoff verification
+Verified: 2026-12-02 UTC
+Source commit: cb933b4c3947463dbbbad9beb472d6692042ed8f
+Node: v24.22.3
+
+PASS — source syntax checks (npm run check)
+PASS — 40 unit/integration tests, 0 failures (npm test)
+PASS — 2 browser workflows, 0 failures (system Chromium, desktop/mobile)
+PASS — npm ci in a fresh, separate copy of the packaged source
+PASS — syntax checks in that fresh installation
+PASS — fresh server startup, /api/health, HTML entrypoint and cloud runtime.js
+
+Cloud browser/API tests use a fake Drive provider. Real OAuth/Drive smoke testing
+remains pending the owner's future credential setup. Magnific is currently a
+private workflow handoff. No real provider credentials or face data were used.
+
+Original application source is byte-identical to the referenced Git commit.
+Only .openai/hosting.json was omitted; it is a platform-specific Sites binding
+and is not required by this Node app. Handoff documentation was added.
+
+No real .env, node_modules, .git, runtime keys, OAuth tokens, SQLite/cache,
+personal photos or personal face vectors are part of this source package.
+The included tests contain synthetic fixtures; public bundled models and
+stock/sample assets are retained with the existing licenses.
+
+Per-file SHA-256 values are in MANIFEST.json. The final ZIP also has an external
+SHA-256 file. Both archive CRCs and the in-archive manifest were checked after
+creation; this report can be cross-checked against those hashes.
