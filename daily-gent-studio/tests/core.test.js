@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {makeContent,canApprove,validatePhoto,validateProject,wrapText,sceneAt,safeFilename} from '../dist/core.js';
+test('approval requires exactly three affirmative checks',()=>{assert.equal(canApprove([true,true,true]),true);for(const x of [[],[true,true],[true,false,true],[true,true,true,true],null,['true',true,true]])assert.equal(canApprove(x),false);});
+test('photo validation rejects unsupported, empty and oversized files',()=>{assert.equal(validatePhoto({type:'image/jpeg',size:1000}),null);for(const x of [{type:'image/svg+xml',size:100},{type:'image/png',size:0},{type:'image/jpeg',size:13*1024*1024}])assert.ok(validatePhoto(x));});
+test('scene boundaries remain in range',()=>{assert.equal(sceneAt(-1,9),0);assert.equal(sceneAt(0,9),0);assert.equal(sceneAt(3,9),1);assert.equal(sceneAt(6,9),2);assert.equal(sceneAt(9,9),2);});
+test('caption handles Unicode and ignores unknown presets safely',()=>{const x=makeContent('Cà phê buổi sáng','unknown',{handle:'@viet'});assert.ok(x.caption.includes('@viet'));assert.ok(x.hook.includes('Cà phê'));assert.equal(makeContent('x'.repeat(300),'old-money').title.length,120);});
+test('backup validator prevents unsafe enum, duration and missing content',()=>{const p={...makeContent('Test','old-money'),id:'id',style:'old-money',duration:9,status:'draft',created:'2026-11-30',version:1};assert.ok(validateProject(p));for(const bad of [{style:'__proto__'},{duration:-1},{status:'published'},{hook:null},{sample:'../../secret'},{id:'" onclick=alert(1)'},{version:'<img onerror=x>'}])assert.ok(!validateProject({...p,...bad}));});
+test('wrap lines respects max and text layout bounds',()=>{const ctx={measureText:s=>({width:s.length*10})};assert.deepEqual(wrapText(ctx,'one two three',70),['one two','three']);assert.ok(wrapText(ctx,'a '.repeat(500),10).length<=5);});
+test('filenames safely normalize Vietnamese and path separators',()=>{assert.equal(safeFilename('Đậm chất / tôi!'),'Dam-chat---toi-');assert.ok(!safeFilename('../../a').includes('/'));});

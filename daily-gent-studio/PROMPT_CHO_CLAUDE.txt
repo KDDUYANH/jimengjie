@@ -1,0 +1,15 @@
+Tiếp tục build app DAILY GENT từ mã nguồn đính kèm; đây là app hiện có, không phải dự án trắng.
+
+Đọc START_HERE.md, CLAUDE.md, BUILD_HANDOFF.md và README.md trước khi sửa. Dùng Node.js 24+, chạy npm ci, npm run check, npm test và npm run start:cloud. Frontend vanilla JS trong dist/ được Express phục vụ trực tiếp; không cần npm run build. Kiểm tra /api/health và giao diện desktop/mobile.
+
+Mục tiêu: studio tạo nội dung TikTok/personal brand tiếng Việt cho nhân vật kd, nam tính, old money sang trọng, chân thực. Giữ dashboard, workflow, duyệt trước xuất, studio ảnh/video, thư viện nhân vật, ảnh chuẩn, phản hồi và tách rõ identity / pose / style / nội dung.
+
+Giữ các nguyên tắc bắt buộc:
+- Chỉ ảnh gốc do chủ xác nhận được lưu vector identity. Không học mặt người trong ảnh ref; generated không làm identity/training. Pose chỉ dùng skeleton thân người, style/nội dung dùng mô tả và bảng màu.
+- Vector phải mã hóa trên trình duyệt bằng cơ chế vault hiện có; mật khẩu/key ở RAM, không gửi vector thô lên server. Sửa metadata khi khóa phải giữ ciphertext.
+- Drive là kho chính, cache/outbox không thay thế bản chính. Giữ requestId, baseRevision, readback/hash verification, retry và xử lý conflict bảo toàn draft.
+- Giữ owner-only OAuth, PKCE/state, CSRF và cookie bảo vệ. Không bỏ auth hoặc hard-code secret để làm demo.
+
+Google Drive thật được chủ studio chọn kết nối sau. Khi thiếu OAuth, giữ setup page hoạt động và hướng dẫn cấu hình qua secret/environment variables. Không yêu cầu OpenAI API key cho các chức năng đang có. Magnific hiện qua workflow private/handoff, chưa phải direct runtime MCP; không bịa trạng thái connected, không tự chạy render/training trả phí. Trích xuất embedding/ghi nhớ phản hồi chưa phải huấn luyện lại mô hình.
+
+Hãy chạy, kiểm thử, sửa lỗi có bằng chứng và hoàn thiện từ code hiện có. Không đổi framework toàn bộ nếu không cần. Khi có đích deploy và cấu hình thật thì chạy app ở đó, cung cấp URL đã xác minh. Nếu còn phụ thuộc bên ngoài, ghi rõ chứ không dùng mock để báo hoàn tất. Sau khi làm, trả các thay đổi, cách chạy, kết quả kiểm thử và việc còn chờ.
