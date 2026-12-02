@@ -16,3 +16,11 @@
 /* Cloud workspace, sharing the studio's existing restrained palette. */
 .cloud-strip{display:flex;justify-content:space-between;align-items:center;gap:16px;border:1px solid #d7dfd2;border-radius:10px;background:#eef2e9;padding:14px 20px;margin-bottom:26px}.cloud-strip b{display:block;font-size:13px;color:#21483a}.cloud-strip small{display:block;color:#687965;font-size:11px;margin-top:4px}.cloud-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}.cloud-error{color:#9c482b;font-size:13px;line-height:1.65;overflow-wrap:anywhere}.cloud-error:empty{display:none}.cloud-gate{max-width:920px;padding:80px 28px;margin:auto}.cloud-gate>h1{font-family:Georgia,serif;font-weight:400;font-size:clamp(38px,7vw,70px);line-height:1.12;color:#173b32;letter-spacing:-2px;margin:25px 0}.cloud-gate>p{max-width:620px;color:#657362;line-height:1.75;font-size:16px;margin-bottom:30px}.cloud-gate .panel{max-width:720px;padding:32px}.cloud-gate h2{margin:20px 0 12px}.cloud-gate-foot{font-size:12px;line-height:1.8;color:#75816d;margin-top:30px}.cloud-steps{font-size:13px;line-height:1.8;padding-left:20px}.cloud-steps li{margin:12px 0}.cloud-steps code{overflow-wrap:anywhere;color:#2c5d44}.cloud-gate .section-sub{margin-bottom:22px}@media(max-width:800px){.cloud-grid{grid-template-columns:1fr}.cloud-strip{align-items:flex-start;flex-direction:column}.cloud-gate{padding:40px 20px}.cloud-gate .panel{padding:24px}}
 .cloud-grid>.panel{margin-top:0}
+
+/* Minimal dashboard and Magnific API panel */
+.stats-minimal .stat{text-align:left;font:inherit;color:inherit;background:#fff;border:1px solid var(--line);border-radius:10px;width:100%}
+button.stat{cursor:pointer;transition:border-color .18s ease,transform .18s ease}button.stat:hover{border-color:#b9c3b2;transform:translateY(-1px)}button.stat:focus-visible{outline:2px solid var(--green)}
+.magnific-jobs{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+.magnific-jobs li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.magnific-jobs b{display:block;font-size:13px;font-weight:500}.magnific-jobs small{color:var(--muted);font-size:12px}
+#magnific-api-panel textarea[readonly]{background:#f3f5f0;color:#5f6a5c;font-size:12px;line-height:1.5}

@@ -23,7 +23,7 @@ Vietnamese personal content studio for a masculine, understated old-money / real
 - Locked metadata edits preserve existing ciphertext. Explicit forgetting / removal from identity deletes active vector links; historic backups retain their ciphertext.
 - Drive is primary, SQLite and IndexedDB are caches/outboxes. Upload assets before manifest commit, verify readback, use requestId/baseRevision, and preserve conflicting local drafts.
 - OAuth is owner-only with state, PKCE, CSRF and HttpOnly cookies. Keep secrets out of code and logs. ChatGPT connector credentials are not application credentials.
-- Magnific is currently a private workflow handoff, not a live direct runtime MCP integration. No paid render/training runs automatically.
+- Magnific: the private Nano Banana workflow stays a handoff (no direct MCP). Separately, server/magnific.js calls the public Magnific API (api.magnific.com, header x-magnific-api-key from MAGNIFIC_API_KEY) for Upscaler Precision/Creative and Flux 2 Pro identity portraits. Jobs are created only on an owner-confirmed request (confirmCharge), only the confirmed identity anchor may be sent as identity, outputs import as generated candidates. Without the key the status is "not configured"; never fake connected. No paid render/training runs automatically.
 - Trend templates are editorial suggestions, not live ranking data. TikTok upload is manual. Embeddings/feedback do not update model weights.
 
 ## Current external dependencies

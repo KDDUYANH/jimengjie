@@ -11,7 +11,7 @@ export function createCharacterStudio(api){
  const profile=()=>state.profiles.find(p=>p.id===(selectedId||state.activeId))||state.profiles[0];
  const photo=id=>api.photos().find(p=>p.id===id);
  const url=id=>api.url(id)||'';
- const referenceLibrary=createReferenceLibrary({...api,state:()=>state,commit,profile,importOutput:importGeneratedOutput});
+ const referenceLibrary=createReferenceLibrary({...api,state:()=>state,commit,profile,importOutput:importGeneratedOutput,importFiles:async files=>{const p=profile();if(!p)throw new Error('Chọn nhân vật trước khi nhập kết quả.');const ids=await api.upload(files);if(ids.length)await attach(p.id,ids,'generated');return ids;}});
  function hydrate(saved){selectedId=null;if(!saved){state=empty();return false;}state=migrateCharacterState(saved,new Set(api.photos().map(p=>p.id)));return saved.version!==state.version;}
  async function commit(next){if(saving)throw new Error('Đang lưu thay đổi trước. Vui lòng thử lại.');if(!validateCharacters(next,new Set(api.photos().map(p=>p.id))))throw new Error('Dữ liệu nhân vật chưa hợp lệ.');saving=true;try{await api.save(next);if(next.activeId!==state.activeId)selectedId=next.activeId;state=next;}finally{saving=false;}}
  async function edit(id,fn,label){const p=state.profiles.find(x=>x.id===id);if(!p)throw new Error('Hồ sơ không còn tồn tại.');const updated=structuredClone(p);fn(updated);updated.revision++;updated.updated=new Date().toISOString();updated.history=[...updated.history,{text:label,at:updated.updated}].slice(-100);await commit({...state,profiles:state.profiles.map(x=>x.id===id?updated:x)});}

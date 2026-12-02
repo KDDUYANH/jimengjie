@@ -73,7 +73,7 @@ CI chạy syntax, unit/integration và browser bằng Drive giả lập có ki�
 
 Giữ nguyên remote `origin` của Sites. Repo GitHub mới theo kế hoạch là private `deka210491-ui/daily-gent-studio`; tích hợp hiện tại không được phép tạo repository. Khi repo rỗng đã được tạo và cấp quyền ghi, chạy `npm run push:github` để push `main` qua remote `github`. Script xác minh đúng tài khoản, repo private và quyền push; không đổi remote Sites, không force push. Không commit `.env`, thư mục private, ảnh cá nhân, cache, upload hoặc khóa.
 
-Magnific tiếp tục dùng workflow private phân vai có sẵn. App chuẩn bị gói kiểm tra identity/pose/style/content để mở workflow; không gọi MCP trực tiếp hoặc tự chạy render trả phí. TikTok hiện xuất file để duyệt và đăng thủ công.
+Magnific tiếp tục dùng workflow private phân vai có sẵn qua gói handoff; không gọi MCP trực tiếp. Ngoài ra, khi đặt `MAGNIFIC_API_KEY` trong môi trường, server gọi Magnific API chính thức (`api.magnific.com`) cho Upscaler Precision, Upscaler Creative và Flux 2 Pro với ảnh identity; mỗi tác vụ chỉ chạy sau khi chủ studio xác nhận chi phí, kết quả nhập về với vai trò generated. Xem `LOCAL_SETUP.md` để chạy trên máy cá nhân, kết nối Drive thật và bật API. TikTok hiện xuất file để duyệt và đăng thủ công.
 
 
 ## Nguồn mô hình và giấy phép

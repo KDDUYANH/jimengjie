@@ -5,6 +5,7 @@ import {serverCipher} from './security.js';
 import {DriveStore} from './drive.js';
 import {WorkspaceService} from './workspace.js';
 import {createApp} from './app.js';
+import {MagnificClient} from './magnific.js';
 const root=resolve(fileURLToPath(new URL('..',import.meta.url)));
 const port=Number(process.env.PORT || 3000);
 const baseUrl=process.env.PUBLIC_BASE_URL?.replace(/\/$/,'') || '';
@@ -14,6 +15,7 @@ const dir=resolve(process.env.DAILY_GENT_DATA_DIR || resolve(root,'.daily-gent-p
 const store=openStore(dir),cipher=serverCipher(dir);
 const drive=config.clientId&&config.clientSecret&&baseUrl?new DriveStore({config,store,cipher}):null;
 const service=drive?new WorkspaceService(store,drive):null;
-const app=createApp({config,store,cipher,drive,service,staticDir:resolve(root,'dist')});
-const server=app.listen(port,'0.0.0.0',()=>console.log(`Daily Gent running on port ${port}. OAuth ${drive?'configured':'needs secure configuration'}.`));
+const magnific=new MagnificClient({apiKey:process.env.MAGNIFIC_API_KEY || ''});
+const app=createApp({config,store,cipher,drive,service,magnific,staticDir:resolve(root,'dist')});
+const server=app.listen(port,'0.0.0.0',()=>console.log(`Daily Gent running on port ${port}. OAuth ${drive?'configured':'needs secure configuration'}. Magnific ${magnific.configured?'API key present':'private workflow handoff only'}.`));
 for (const signal of ['SIGINT','SIGTERM'])process.on(signal,()=>server.close(()=>{store.close();process.exit(0);}));

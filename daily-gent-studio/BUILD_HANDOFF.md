@@ -71,3 +71,11 @@ Mã nguồn nằm trong thư mục `daily-gent-studio/` của repo; CI chạy t�
 - Thêm 2 test hồi quy trong `tests/cloud.test.js` (đã xác nhận fail trên code cũ, pass trên code mới).
 
 Kiểm thử trên Node 24.22.3: `npm run check` đạt, 42/42 unit/integration đạt, 2/2 browser (Chromium hệ thống, desktop 1440 và mobile 390) đạt, crawl toàn bộ 12 trang điều hướng không có lỗi console/pageerror và không tràn ngang. Chưa có đích deploy công khai hoặc OAuth thật trong phiên này; Drive thật vẫn chờ chủ studio cấu hình.
+
+## Cập nhật 2026-12-02 (lần 2): dashboard tối giản, Magnific API, hướng dẫn chạy trên PC
+
+- **Dashboard**: bỏ banner ảnh stock và dải trend; còn tiêu đề, một dòng việc hôm nay, 4 chỉ số bấm được (Chờ duyệt, Sẵn sàng xuất, Ảnh cá nhân, Identity chờ xác nhận), nội dung gần đây và DNA thương hiệu.
+- **Magnific API** (`server/magnific.js`, `dist/magnific-api.js`): adapter server-to-server theo tài liệu docs.magnific.com đọc ngày 2026-12-02. Route `GET /api/magnific/status`, `POST /api/magnific/jobs` (bắt buộc `confirmCharge:true`, CSRF, owner), `GET /api/magnific/jobs/:id` (polling), `GET /api/magnific/jobs/:id/result` (proxy ảnh, kiểm magic bytes), `POST /api/magnific/jobs/:id/imported`. Ba loại tác vụ: Upscaler Precision, Upscaler Creative, Flux 2 Pro ảnh identity. Chỉ ảnh chuẩn gốc đã xác nhận identity được gửi làm `input_image`; ảnh ref không bao giờ được gửi. Key chỉ nằm trong env, không xuất hiện trong response/log. Workflow Nano Banana riêng tư vẫn là handoff vì API công khai không expose flow đó.
+- **LOCAL_SETUP.md**: chạy trên PC, cấu hình OAuth với `http://localhost:3000`, bật `MAGNIFIC_API_KEY`.
+- 5 test mới trong `tests/magnific.test.js` (fetch giả lập; không gọi API thật). Tổng 47/47 unit/integration, 2/2 browser, crawl 12 trang không lỗi.
+- Chưa kiểm thử với key Magnific thật và Drive thật: cần chủ studio cấu hình trên máy mình theo LOCAL_SETUP.md.

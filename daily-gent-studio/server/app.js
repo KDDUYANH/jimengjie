@@ -3,9 +3,10 @@ import {resolve} from 'node:path';
 import {randomToken,hash,cookies,httpError} from './security.js';
 import {oauthClient} from './drive.js';
 import {isId} from '../dist/character-core.js';
+import {MagnificClient,magnificJobs,KINDS,TERMINAL,identityAssetAllowed,imageType} from './magnific.js';
 
-export function createApp({config,store,cipher,drive,service,staticDir=resolve('dist')}) {
-  const app=express(), configured=!!(config.clientId&&config.clientSecret&&config.baseUrl);
+export function createApp({config,store,cipher,drive,service,magnific=new MagnificClient(),staticDir=resolve('dist')}) {
+  const app=express(), configured=!!(config.clientId&&config.clientSecret&&config.baseUrl), jobs=magnificJobs(store);
   const origin=config.baseUrl || `http://localhost:${config.port || 3000}`;
   const secure=origin.startsWith('https:');
   const cookieOptions={httpOnly:true,secure,sameSite:'lax',path:'/'};
@@ -20,7 +21,7 @@ export function createApp({config,store,cipher,drive,service,staticDir=resolve('
   function csrf(req,res,next) {
     if (req.headers.origin!==origin || req.get('X-CSRF-Token')!==req.owner.csrf) return next(httpError(403,'Yêu cầu không cùng phiên hoặc cùng nguồn.','CSRF'));next();
   }
-  app.get('/api/health',(req,res)=>res.json({ok:true,app:'daily-gent-studio',version:'2.0.0',storage:'google-drive',oauthConfigured:configured}));
+  app.get('/api/health',(req,res)=>res.json({ok:true,app:'daily-gent-studio',version:'2.0.0',storage:'google-drive',oauthConfigured:configured,magnific:magnific.configured?'api':'private-workflow-handoff'}));
   app.get('/api/session',(req,res)=>{
     const candidate=session(req),s=candidate?.email===config.ownerEmail?candidate:null;res.json({cloud:true,configured,authenticated:!!s,ownerEmail:config.ownerEmail,csrf:s?.csrf || null,baseUrl:config.baseUrl || null,callbackUrl:config.baseUrl?`${config.baseUrl}/auth/google/callback`:null,missing:[...(!config.clientId?['GOOGLE_CLIENT_ID']:[]),...(!config.clientSecret?['GOOGLE_CLIENT_SECRET']:[]),...(!config.baseUrl?['PUBLIC_BASE_URL']:[])]});
   });
@@ -75,6 +76,36 @@ export function createApp({config,store,cipher,drive,service,staticDir=resolve('
     if (!asset) throw httpError(404,'Không có ảnh trong workspace.');
     const bytes=await drive.download(asset);res.type(asset.mimeType).set('Content-Disposition',`inline; filename="${asset.id}"`).send(bytes);
   });
+  // Magnific API: server-to-server with the environment key. Every job is owner-initiated and charge-confirmed; outputs are review candidates only.
+  app.get('/api/magnific/status',(req,res)=>res.json({configured:magnific.configured,mode:magnific.configured?'api':'private-workflow-handoff',directMcp:false,kinds:Object.entries(KINDS).map(([id,k])=>({id,label:k.label,note:k.note,identityOnly:k.identityOnly})),jobs:jobs.list()}));
+  app.post('/api/magnific/jobs',csrf,async(req,res)=>{
+    if (!magnific.configured) throw httpError(503,'Chưa cấu hình MAGNIFIC_API_KEY trong môi trường.','MAGNIFIC_NOT_CONFIGURED');
+    const {kind,assetId,options={},confirmCharge}=req.body || {};
+    if (!KINDS[kind] || !isId(assetId) || typeof options!=='object') throw httpError(400,'Tác vụ Magnific không hợp lệ.','MAGNIFIC_KIND');
+    if (confirmCharge!==true) throw httpError(400,'Xác nhận chi phí credits trước khi gửi tác vụ.','CHARGE_CONFIRMATION');
+    const w=await service.read(),asset=w.assets.find(a=>a.id===assetId);
+    if (!asset) throw httpError(404,'Ảnh không có trong workspace Drive.');
+    if (KINDS[kind].identityOnly && !identityAssetAllowed(w,assetId)) throw httpError(400,'Chỉ ảnh chuẩn gốc đã xác nhận identity mới được gửi làm ảnh identity. Ảnh ref và ảnh generated không được dùng.','IDENTITY_ONLY');
+    const bytes=await drive.download(asset);
+    const task=await magnific.create(kind,options,bytes.toString('base64'));
+    res.json(jobs.add({kind,assetId,taskId:task.taskId,status:task.status,options}));
+  });
+  app.get('/api/magnific/jobs/:id',async(req,res)=>{
+    const job=jobs.get(req.params.id);if(!job)throw httpError(404,'Không có tác vụ này.');
+    if (!TERMINAL.includes(job.status) && magnific.configured) { const t=await magnific.status(job.kind,job.taskId);jobs.update(job.id,{status:t.status,generated:t.generated}); }
+    res.json(jobs.get(job.id));
+  });
+  app.get('/api/magnific/jobs/:id/result',async(req,res)=>{
+    const job=jobs.get(req.params.id);if(!job)throw httpError(404,'Không có tác vụ này.');
+    if (job.status!=='COMPLETED' || !job.generated[0]) throw httpError(409,'Tác vụ chưa có ảnh kết quả.','MAGNIFIC_PENDING');
+    let r;try{r=await fetch(job.generated[0],{signal:AbortSignal.timeout(60000)});}catch{throw httpError(502,'Không tải được ảnh kết quả từ Magnific.','MAGNIFIC_NETWORK');}
+    if (!r.ok) throw httpError(502,'Magnific không trả ảnh kết quả.','MAGNIFIC_RESULT');
+    const bytes=Buffer.from(await r.arrayBuffer()),type=imageType(bytes);
+    if (bytes.length>25*1024*1024) throw httpError(413,'File vượt giới hạn.');
+    if (!type) throw httpError(502,'Kết quả không phải ảnh JPEG/PNG/WebP.','MAGNIFIC_RESULT');
+    res.type(type).set('Content-Disposition',`inline; filename="magnific-${job.id}.${type.split('/')[1]}"`).send(bytes);
+  });
+  app.post('/api/magnific/jobs/:id/imported',csrf,(req,res)=>{const job=jobs.update(req.params.id,{imported:true,importedAssetId:isId(req.body?.assetId)?req.body.assetId:null});if(!job)throw httpError(404,'Không có tác vụ này.');res.json(job);});
   app.use('/api',(req,res)=>res.status(404).json({error:'API không tồn tại.'}));
   app.get('/runtime.js',(req,res)=>res.type('application/javascript').set('Cache-Control','no-store').send('window.__DAILY_GENT_CLOUD__ = true;'));
   app.use(express.static(staticDir,{etag:true}));
